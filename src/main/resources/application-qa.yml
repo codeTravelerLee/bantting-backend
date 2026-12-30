@@ -1,0 +1,7 @@
+# 값은 Vault → ExternalSecret → 환경변수로 들어옴 (SPRING_DATASOURCE_URL 등).
+spring:
+  flyway:
+    locations: classpath:db/migration, classpath:db/testdata
+
+bantting:
+  env: qa

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;padding:24px;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#1c1917">
+  <h1 style="font-size:20px;margin:0 0 16px">이미 반띵 계정이 있어요</h1>
+  <p style="margin:0 0 16px">같은 아이디로 가입된 계정이 있어요:
+    <strong th:text="${maskedEmail}">h***@skku.edu</strong></p>
+  <p style="margin:0 0 16px">학교 메일 도메인(skku.edu, g.skku.edu)이 달라도 @ 앞 아이디가 같으면 한 계정이에요.
+    로그인이 안 되면 앱에서 비밀번호 찾기를 이용해 주세요.</p>
+  <p style="color:#78716c;font-size:13px;margin:0">직접 요청하지 않았다면 이 메일은 무시해도 돼요.</p>
+</body>
+</html>

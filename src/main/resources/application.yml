@@ -1,0 +1,107 @@
+spring:
+  application:
+    name: bantting-backend
+  threads:
+    virtual:
+      enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 25s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 100
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 앱 계정은 DDL 권한이 없음. 실제 마이그레이션은 migrate 프로필(PreSync Job)이 함 (DB-12).
+    validate-on-migrate: true
+  session:
+    timeout: 12h
+    data:
+      redis:
+        namespace: ${bantting.env}:session
+        # indexed: 사용자별 세션 조회가 가능해 기기 목록과 원격 로그아웃에 씀 (AU-12).
+        repository-type: indexed
+        # 조직 Redis에서 CONFIG 명령을 못 쓸 수 있음. notify-keyspace-events=Egx는 운영자가 켬.
+        configure-action: none
+  data:
+    redis:
+      repositories:
+        enabled: false
+  mail:
+    default-encoding: UTF-8
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 30MB
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        name: BANTTING_SESSION
+        http-only: true
+        secure: true
+        same-site: lax
+        path: /
+
+management:
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health, prometheus, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  observations:
+    key-values:
+      application: bantting-backend
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+bantting:
+  env: local
+  # 메일 속 링크, 알림 링크의 기준 주소
+  public-base-url: http://localhost:5173
+  # 배너 이미지 등 오브젝트 스토리지 공개 주소
+  asset-base-url: http://localhost:9000/bantting-local/public
+  admin:
+    # 관리자 API 허용 대역 (AU-18). qa/prod는 ConfigMap으로 좁힘
+    allowed-cidrs: 127.0.0.1/32,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+    # AES-256 키 (base64 32바이트). 비우면 로컬 전용 기본값 — qa/prod는 Vault 필수
+    totp-encryption-key: ""
+  storage:
+    # 로컬: compose의 RustFS. qa/prod는 ConfigMap(엔드포인트·버킷) + Vault(키)
+    endpoint: http://localhost:9000
+    public-endpoint: ""
+    region: us-east-1
+    bucket: bantting-local
+    access-key: bantting
+    secret-key: bantting-local
+  auth:
+    # IP당 10분 로그인 시도 상한. 캠퍼스 NAT를 고려해 넉넉히
+    login-rate-limit: 100
+  migrate-only: false
+  scheduling:
+    enabled: true

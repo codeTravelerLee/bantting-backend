@@ -1,0 +1,71 @@
+# 로컬 개발용 (IN-12). 앱은 IDE나 ./gradlew bootRun --args='--spring.profiles.active=local' 로 띄움.
+# 포트나 계정을 바꾸고 싶으면 .env.example 을 .env 로 복사해 수정함.
+name: bantting
+
+services:
+  mysql:
+    image: mysql:8.4
+    command:
+      [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_ai_ci]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bantting}
+      MYSQL_USER: ${MYSQL_USER:-bantting}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-bantting}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      TZ: UTC
+    ports: ["127.0.0.1:${MYSQL_PORT:-3306}:3306"]
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, -h, localhost]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    # Spring Session indexed 저장소는 만료 이벤트가 필요함. 조직 Redis에도 같은 설정을 요청함.
+    command: [redis-server, --notify-keyspace-events, Egx]
+    ports: ["127.0.0.1:${REDIS_PORT:-6379}:6379"]
+
+  # 사진 저장소 (S3 호환). MinIO는 2026년 9월 Docker Hub 이미지를 지워서 RustFS로 바꿨음 (Apache 2.0, 같은 포트).
+  storage:
+    image: rustfs/rustfs:latest
+    command: [/data]
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:-bantting}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:-bantting-local}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      # 브라우저가 서명 URL로 직접 PUT함 (localhost:5173 → localhost:9000)
+      RUSTFS_CORS_ALLOWED_ORIGINS: "*"
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:9000"
+      - "127.0.0.1:${STORAGE_CONSOLE_PORT:-9001}:9001" # 콘솔: http://localhost:9001
+    volumes: [storage-data:/data]
+
+  # 버킷 만들기 (한 번 실행하고 끝남). 배너 이미지용 public/ 만 익명 읽기 허용
+  storage-init:
+    image: amazon/aws-cli:latest
+    depends_on: [storage]
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY:-bantting}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:-bantting-local}
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: [sh, -c]
+    command:
+      - |
+        s3="aws --endpoint-url http://storage:9000"
+        until $$s3 s3api list-buckets >/dev/null 2>&1; do echo "waiting for storage"; sleep 1; done
+        $$s3 s3api head-bucket --bucket ${STORAGE_BUCKET:-bantting-local} 2>/dev/null || $$s3 s3api create-bucket --bucket ${STORAGE_BUCKET:-bantting-local}
+        $$s3 s3api put-bucket-policy --bucket ${STORAGE_BUCKET:-bantting-local} --policy '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::${STORAGE_BUCKET:-bantting-local}/public/*"]}]}'
+        echo "bucket ready"
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025" # 받은 메일은 http://localhost:8025
+
+volumes:
+  mysql-data:
+  storage-data:

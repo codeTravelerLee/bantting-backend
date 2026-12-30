@@ -1,0 +1,42 @@
+# 로컬 맥북 + compose.yaml (IN-12)
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:bantting-backend/.env[.properties]
+  datasource:
+    url: jdbc:mysql://localhost:${MYSQL_PORT:3306}/${MYSQL_DATABASE:bantting}?serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${MYSQL_USER:bantting}
+    password: ${MYSQL_PASSWORD:bantting}
+  flyway:
+    locations: classpath:db/migration, classpath:db/testdata, classpath:db/localdata
+  data:
+    redis:
+      host: localhost
+      port: ${REDIS_PORT:6379}
+  mail:
+    host: localhost
+    port: ${MAILPIT_SMTP_PORT:1025}
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+logging:
+  structured:
+    format:
+      console: ""
+  level:
+    org.hibernate.SQL: debug
+    org.hibernate.orm.jdbc.bind: trace
+
+bantting:
+  env: local
+  asset-base-url: http://localhost:${STORAGE_PORT:9000}/${STORAGE_BUCKET:bantting-local}/public
+  storage:
+    endpoint: http://localhost:${STORAGE_PORT:9000}
+    bucket: ${STORAGE_BUCKET:bantting-local}
+    access-key: ${STORAGE_ACCESS_KEY:bantting}
+    secret-key: ${STORAGE_SECRET_KEY:bantting-local}

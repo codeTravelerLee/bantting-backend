@@ -1,0 +1,10 @@
+# ArgoCD PreSync Job 전용. DDL 계정으로 Flyway만 돌리고 종료함 (DB-12).
+# 웹 앱이 아니므로 세션, 시큐리티 필터, 웹소켓 설정은 자동으로 빠짐.
+spring:
+  main:
+    web-application-type: none
+
+bantting:
+  migrate-only: true
+  scheduling:
+    enabled: false

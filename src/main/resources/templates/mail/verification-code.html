@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body style="margin:0;padding:24px;font-family:-apple-system,'Apple SD Gothic Neo',sans-serif;color:#1c1917">
+  <h1 style="font-size:20px;margin:0 0 16px">반띵 인증번호</h1>
+  <p style="margin:0 0 16px">아래 인증번호를 앱에 입력해 주세요. <span th:text="${ttlMinutes}">10</span>분 동안 유효해요.</p>
+  <p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:0 0 24px" th:text="${code}">000000</p>
+  <p style="color:#78716c;font-size:13px;margin:0">직접 요청하지 않았다면 이 메일은 무시해도 돼요. 누군가 메일 주소를 잘못 입력했을 수 있어요.</p>
+</body>
+</html>

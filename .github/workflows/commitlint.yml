@@ -1,0 +1,23 @@
+name: commitlint
+
+# squash merge라 PR 제목이 곧 main의 커밋 메시지임 (RP-03)
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check PR title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'
+          if ! [[ "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR 제목은 Conventional Commits 형식이어야 해요. 예: feat(post): 배달반띵 글쓰기"
+            exit 1
+          fi

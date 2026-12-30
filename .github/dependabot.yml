@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    groups:
+      spring: { patterns: ["org.springframework*"] }
+      test: { patterns: ["org.testcontainers*", "com.tngtech*", "org.mockito*"] }
+    commit-message: { prefix: build }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: ci }
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    commit-message: { prefix: build }
